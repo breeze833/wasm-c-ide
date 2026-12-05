@@ -1771,7 +1771,20 @@ dirs() {
     assert.strictEqual(dispatched[1].cmd, 'gcc');
     assert.deepStrictEqual(dispatched[1].args, ['-v']);
 
-    console.log('✓ web-ide-core@0.1.1 /bin/<applet> and /usr/bin/<toolchain> path resolution verified');
+    // Bare /bin/wc and wc reading from stdin via stdin-wasi@0.1.2 + WasiHost
+    output = '';
+    const bareAbsWc = await shell.executeCommandLine('/bin/wc');
+    assert.strictEqual(bareAbsWc, 0, 'bare /bin/wc should not throw WebAssembly memory error');
+    assert.strictEqual(output.includes('WebAssembly memory is not accessible'), false);
+    assert.match(output, /\b0\s+0\s+0\b/);
+
+    output = '';
+    const bareWc = await shell.executeCommandLine('wc');
+    assert.strictEqual(bareWc, 0, 'bare wc should not throw WebAssembly memory error');
+    assert.strictEqual(output.includes('WebAssembly memory is not accessible'), false);
+    assert.match(output, /\b0\s+0\s+0\b/);
+
+    console.log('✓ web-ide-core@0.1.2 + stdin-wasi@0.1.2 /bin/<applet>, /usr/bin/<toolchain>, and interactive stdin verified');
   }
 }
 

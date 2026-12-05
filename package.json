@@ -26,10 +26,10 @@
     "monaco-editor": "^0.52.2",
     "raylib-wasi": "https://github.com/breeze833/raylib-wasi/releases/download/v5.5.0-build1/raylib-wasi-5.5.0-build1.tgz",
     "sqlite-wasi": "https://github.com/breeze833/sqlite-wasi/releases/download/v3.54.1/sqlite-wasi-3.54.1.tgz",
-    "stdin-wasi": "https://github.com/breeze833/stdin-wasi/releases/download/v0.1.0/stdin-wasi-0.1.0.tgz",
+    "stdin-wasi": "https://github.com/breeze833/stdin-wasi/releases/download/v0.1.2/stdin-wasi-0.1.2.tgz",
     "vfs-wasi": "https://github.com/breeze833/vfs-wasi/releases/download/v0.2.0/vfs-wasi-0.2.0.tgz",
     "wasi-host": "https://github.com/breeze833/wasi-host/releases/download/v0.1.1/wasi-host-0.1.1.tgz",
-    "web-ide-core": "https://github.com/breeze833/web-ide-core/releases/download/v0.1.1/web-ide-core-0.1.1.tgz"
+    "web-ide-core": "https://github.com/breeze833/web-ide-core/releases/download/v0.1.2/web-ide-core-0.1.2.tgz"
   },
   "devDependencies": {
     "vite": "^6.2.0"
