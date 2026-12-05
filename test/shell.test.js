@@ -1710,4 +1710,69 @@ dirs() {
   console.log('✓ Direct WasiHost + createBusyboxHostOptions composition verified');
 }
 
+// Verify web-ide-core@0.1.1 path-aware /bin/<applet> and /usr/bin/<toolchain> resolution with wasm-c-ide sysroot
+{
+  const { createShellWorkerHandler } = await import('web-ide-core/wasi/shell-worker');
+  const { BIN_COMMANDS, USR_BIN_COMMANDS, SYSTEM_DIRS } = await import('../src/vfs/sysroot.js');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const busyboxPath = path.resolve('public/sysroot/wasm/busybox.wasm');
+  if (fs.existsSync(busyboxPath)) {
+    const busyboxModule = await WebAssembly.compile(fs.readFileSync(busyboxPath));
+    let output = '';
+    const dispatched = [];
+    const shell = createShellWorkerHandler({
+      postMessage: (m) => {
+        if (m.type === 'term_write') output += m.data;
+      },
+      busyboxModule,
+      systemDirs: SYSTEM_DIRS,
+      binCommands: BIN_COMMANDS,
+      toolchainCommands: USR_BIN_COMMANDS,
+      vfsFactory: () => new VFS(),
+      mountSysroot,
+      onCommandDispatch: (payload) => {
+        dispatched.push(payload);
+        return 0;
+      },
+    });
+    const vfs = shell.getVfs();
+    mountSysroot(vfs);
+    vfs.writeFile('/workspace/sample.txt', 'one\ntwo\nthree\n');
+    vfs.writeFile('/workspace/check_paths.sh', '#!/bin/sh\n/bin/wc -l sample.txt\n/usr/bin/gcc -v\n');
+
+    // Direct /bin/wc against 8-byte stub file
+    output = '';
+    const wcCode = await shell.executeCommandLine('/bin/wc -l sample.txt');
+    assert.strictEqual(wcCode, 0, '/bin/wc should succeed via BusyBox applet resolution');
+    assert.match(output, /\b3\b/, '/bin/wc should output 3 lines');
+    assert.strictEqual(dispatched.length, 0, '/bin/wc must not dispatch to external host runner');
+
+    // Piped /bin/wc
+    output = '';
+    const pipeCode = await shell.executeCommandLine('echo hello | /bin/wc -c');
+    assert.strictEqual(pipeCode, 0, 'piped /bin/wc should succeed');
+    assert.match(output, /\b6\b/, 'piped /bin/wc -c should count 6 bytes');
+    assert.strictEqual(dispatched.length, 0);
+
+    // Direct /usr/bin/gcc
+    const gccCode = await shell.executeCommandLine('/usr/bin/gcc main.c -o a.out');
+    assert.strictEqual(gccCode, 0);
+    assert.strictEqual(dispatched.length, 1);
+    assert.strictEqual(dispatched[0].cmd, 'gcc');
+    assert.deepStrictEqual(dispatched[0].args, ['main.c', '-o', 'a.out']);
+
+    // Shell script calling /bin/wc and /usr/bin/gcc
+    output = '';
+    const scriptCode = await shell.executeCommandLine('./check_paths.sh');
+    assert.strictEqual(scriptCode, 0, 'script calling /bin/wc and /usr/bin/gcc should succeed');
+    assert.match(output, /\b3\b/);
+    assert.strictEqual(dispatched.length, 2);
+    assert.strictEqual(dispatched[1].cmd, 'gcc');
+    assert.deepStrictEqual(dispatched[1].args, ['-v']);
+
+    console.log('✓ web-ide-core@0.1.1 /bin/<applet> and /usr/bin/<toolchain> path resolution verified');
+  }
+}
+
 console.log('--- ALL SHELL TESTS PASSED ---');

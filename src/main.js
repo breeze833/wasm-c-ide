@@ -608,14 +608,20 @@ export class App {
       }
     };
 
-    const isToolchainCmd = (
-      cmd === 'gcc' || cmd === 'clang' || cmd === 'g++' || cmd === 'clang++' || cmd === 'clang-cpp' ||
-      cmd === 'ld' || cmd === 'lld' || cmd === 'wasm-ld' || cmd === 'ld.lld' ||
-      ['ar', 'ranlib', 'nm', 'objdump', 'size', 'c++filt', 'cxxfilt', 'strings', 'readelf', 'strip'].includes(cmd) ||
-      cmd === 'make'
-    );
+    const TOOLCHAIN_CMD_SET = new Set([
+      'gcc', 'clang', 'g++', 'clang++', 'clang-cpp',
+      'ld', 'lld', 'wasm-ld', 'ld.lld',
+      'ar', 'ranlib', 'nm', 'objdump', 'size', 'c++filt', 'cxxfilt', 'strings', 'readelf', 'strip',
+      'make',
+    ]);
+    let normalizedToolchainCmd = cmd;
+    if (typeof cmd === 'string' && cmd.startsWith('/usr/bin/') && cmd.indexOf('/', 9) === -1) {
+      normalizedToolchainCmd = cmd.slice(9);
+    }
+    const isToolchainCmd = TOOLCHAIN_CMD_SET.has(normalizedToolchainCmd);
 
     if (isToolchainCmd) {
+      cmd = normalizedToolchainCmd;
       const effectiveMode = (cmd === 'g++' || cmd === 'clang++') ? 'cpp' : this.mode;
       const exitCode = await this.toolchain.executeCommand({
         cmd,

@@ -1,6 +1,6 @@
 {
   "name": "wasm-c-ide",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -29,7 +29,7 @@
     "stdin-wasi": "https://github.com/breeze833/stdin-wasi/releases/download/v0.1.0/stdin-wasi-0.1.0.tgz",
     "vfs-wasi": "https://github.com/breeze833/vfs-wasi/releases/download/v0.2.0/vfs-wasi-0.2.0.tgz",
     "wasi-host": "https://github.com/breeze833/wasi-host/releases/download/v0.1.1/wasi-host-0.1.1.tgz",
-    "web-ide-core": "https://github.com/breeze833/web-ide-core/releases/download/v0.1.0/web-ide-core-0.1.0.tgz"
+    "web-ide-core": "https://github.com/breeze833/web-ide-core/releases/download/v0.1.1/web-ide-core-0.1.1.tgz"
   },
   "devDependencies": {
     "vite": "^6.2.0"

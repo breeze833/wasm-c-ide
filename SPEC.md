@@ -34,8 +34,8 @@ This specification defines the architecture and design invariants of `wasm-c-ide
   - Streaming compilation (`WebAssembly.compileStreaming`) compiles bytecode concurrently as network chunks stream over the wire.
   - Persists raw 56 MB `ArrayBuffer` binaries inside IndexedDB (`wasm-c-ide-wasm-cache` -> `wasm_modules`) via `web-ide-core/wasi/cache`, completely bypassing browser deprecation of `WebAssembly.Module` structured cloning (`DataCloneError`).
   - Subsequent launches retrieve pre-downloaded binaries from local disk in **<100ms** with zero network transfer.
-- **Modular Workbench Core (`web-ide-core` `v0.1.0`)**:
-  - Delegates generic IDE workbench subsystems—`EditorManager`, `TabsUI`, `FileTreeUI`, `showToast`, `TerminalManager`, `BootProgress`, `LayoutManager` (collapsible slim-rail sidebar, split/sidebar resizers, detached 80x24 VT100 terminal), IndexedDB workspace persistence (`createWorkspaceStorage`), Zip import/export, base dark-theme workbench CSS (`web-ide-core/style.css`), and optional `./wasi` execution/shell worker hosts—to [`web-ide-core`](https://github.com/breeze833/web-ide-core) (`v0.1.0`).
+- **Modular Workbench Core (`web-ide-core` `v0.1.1`)**:
+  - Delegates generic IDE workbench subsystems—`EditorManager`, `TabsUI`, `FileTreeUI`, `showToast`, `TerminalManager`, `BootProgress`, `LayoutManager` (collapsible slim-rail sidebar, split/sidebar resizers, detached 80x24 VT100 terminal), IndexedDB workspace persistence (`createWorkspaceStorage`), Zip import/export, base dark-theme workbench CSS (`web-ide-core/style.css`), and optional `./wasi` execution/shell worker hosts—to [`web-ide-core`](https://github.com/breeze833/web-ide-core) (`v0.1.1`).
   - Retains C/C++-specific pedagogical and toolchain modules (`compiler-client.js`, `driver.js`, `make.js`, `wasm-clang.js`, `compiler.worker.js`, `reference.js`, `settings.js`, `examples-data.js`, starter C workspace seed, and `raylib-wasi` custom worker import wiring) cleanly in `wasm-c-ide`.
 
 ---
@@ -49,7 +49,7 @@ This specification defines the architecture and design invariants of `wasm-c-ide
 |                                      Browser Main Thread UI                                       |
 |                                                                                                   |
 |  +----------------------------------------------------+  +-------------------------------------+  |
-|  |         web-ide-core (v0.1.0) Workbench            |  |   wasm-c-ide C/C++ Domain UI        |  |
+|  |         web-ide-core (v0.1.1) Workbench            |  |   wasm-c-ide C/C++ Domain UI        |  |
 |  |  - EditorManager (Monaco) & TabsUI (*)             |  |  - Action Bar (Save/Compile/Build/  |  |
 |  |  - FileTreeUI & Zip Archive (archive.js)           |  |    Run/Stop -> pushd/cd/popd cmds)  |  |
 |  |  - TerminalManager (xterm.js) & BootProgress       |  |  - SettingsModal & Build Generators |  |
@@ -101,7 +101,7 @@ This specification defines the architecture and design invariants of `wasm-c-ide
 
 | Layer | Package / Source | Responsibility in `wasm-c-ide` |
 |---|---|---|
-| **Workbench Core & WASI Adapters** | [`web-ide-core`](https://github.com/breeze833/web-ide-core) (`v0.1.0`) | Monaco editor/tabs, file tree, Zip import/export, xterm wrapper, boot progress, collapsible sidebar & detached 80x24 layout (`LayoutManager`), IndexedDB storage/Wasm cache, `RuntimeManager`, and reusable `shell-worker`/`runtime-worker` hosts |
+| **Workbench Core & WASI Adapters** | [`web-ide-core`](https://github.com/breeze833/web-ide-core) (`v0.1.1`) | Monaco editor/tabs, file tree, Zip import/export, xterm wrapper, boot progress, collapsible sidebar & detached 80x24 layout (`LayoutManager`), IndexedDB storage/Wasm cache, `RuntimeManager`, and reusable `shell-worker`/`runtime-worker` hosts |
 | **WASI Runtime Host** | [`wasi-host`](https://github.com/breeze833/wasi-host) (`v0.1.1`) | Language-neutral `wasi_snapshot_preview1` syscall engine, `/dev/null` & `/dev/zero`, `poll_oneoff` sleeps, and `EROFS` guardrails shared across compiler, Make, shell, and user runtimes |
 | **Virtual Filesystem** | [`vfs-wasi`](https://github.com/breeze833/vfs-wasi) (`v0.2.0`) | `OverlayVFS`, zero-copy `SharedSysroot` (`SSYS`), and cross-worker delta synchronization |
 | **Shell & Terminal I/O** | [`busybox-wasi`](https://github.com/breeze833/busybox-wasi) (`v1.38.0-build1`), [`ansi-line-editor`](https://github.com/breeze833/ansi-line-editor), [`stdin-wasi`](https://github.com/breeze833/stdin-wasi) | POSIX `ash` + 70+ coreutils, prompt-safe inline editing, and `Atomics.wait` synchronous stdin |
@@ -148,7 +148,7 @@ Detailed technical specifications, binary layouts, memory protocols, and case st
 - Service Worker (`coi-serviceworker.js`, cache key `wasm-c-ide-cache-v2`) injects COOP/COEP headers to enable `SharedArrayBuffer` for cross-origin isolation and purges stale CacheStorage entries when `CACHE_NAME` is bumped.
 - Large binary bypass: `llvm-box.wasm` (~56 MB) explicitly bypasses Service Worker `CacheStorage` stream cloning to eliminate stream buffer lockups, memory exhaustion, and `AbortError` timeouts.
 
-### 3.4 Workbench Core & Optional WASI Adapters (`web-ide-core` `v0.1.0`)
+### 3.4 Workbench Core & Optional WASI Adapters (`web-ide-core` `v0.1.1`)
 - **`wasm-c-ide` Workbench Delegation**:
   - `src/main.js` imports `EditorManager`, `TabsUI`, `configureMonacoEnvironment` (`web-ide-core/editor*`), `FileTreeUI`, `showToast` (`web-ide-core/ui*`), `TerminalManager`, `BootProgress` (`web-ide-core/terminal*`), `LayoutManager` (`web-ide-core/layout`), `exportWorkspaceZip`/`importWorkspaceZip` (`web-ide-core/workspace/archive`), and `RuntimeManager` (`web-ide-core/wasi/runtime`), removing duplicate internal workbench/layout files (`src/editor/*`, `src/components/filetree.js`, `src/components/toast.js`, `src/terminal/*`, `src/vfs/archive.js`).
   - `EditorManager` and `TerminalManager` preserve existing user preferences (`fontSizeStorageKey: 'wasm_ide_editor_font_size'` / `'wasm_ide_term_font_size'`), and `LayoutManager` preserves sidebar width/collapse state (`storagePrefix: 'wasm_c_ide_'`) plus `Ctrl+B` / `Ctrl+Shift+D` shortcuts.

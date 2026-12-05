@@ -555,6 +555,10 @@ Agents executing this project should proceed milestone-by-milestone:
 - Remove redundant files (`src/editor/*`, `src/components/{filetree.js,toast.js}`, `src/terminal/*`, `src/vfs/archive.js`) and replace inline layout/resizer/detach code in `src/main.js` and base CSS in `src/style.css`.
 - Retain C/C++/Raylib domain-configured wrappers in `src/vfs/storage.js`, `src/toolchain/wasm-cache.js`, `src/workers/shell.worker.js`, and `src/workers/runtime.worker.js` (injecting `raylib-wasi` custom imports and `createAudioReceiver()`).
 
+### Milestone 42: Path-Aware `/bin/<applet>` & `/usr/bin/<toolchain>` Resolution (`web-ide-core` `v0.1.1`)
+- Upgrade `web-ide-core` to `v0.1.1` so absolute/relative paths resolving to `/bin/<applet>` (direct commands, pipelines, `time`, and shell scripts) route to BusyBox instead of failing on 8-byte `\0asm` stub files, and `/usr/bin/<cmd>` toolchain paths normalize to bare `<cmd>`.
+- Normalize `/usr/bin/<tool>` paths in `src/main.js` (`executeExternalCommand`) before `isToolchainCmd` dispatch and add end-to-end integration coverage in `test/shell.test.js`.
+
 ---
 
 ## 4. Verification & Testing Checklist
